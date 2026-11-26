@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>航天科技馆研学知识问答</title>
+    <style>
+        /* 基础样式与太空主题背景 */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* 答题卡片主容器 */
+        .quiz-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        /* 头部信息（进度与得分） */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 16px;
+            color: #a0c4ff;
+            font-weight: bold;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-shadow: 0 0 10px rgba(160, 196, 255, 0.5);
+        }
+
+        /* 题目文本 */
+        .question-text {
+            font-size: 18px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            min-height: 60px;
+        }
+
+        /* 选项按钮容器 */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* 选项按钮通用样式 */
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #a0c4ff;
+            transform: translateY(-2px);
+        }
+
+        /* 答题后的正确/错误状态 */
+        .option-btn.correct {
+            background: rgba(46, 204, 113, 0.3);
+            border-color: #2ecc71;
+            color: #2ecc71;
+        }
+
+        .option-btn.wrong {
+            background: rgba(231, 76, 60, 0.3);
+            border-color: #e74c3c;
+            color: #e74c3c;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        /* 反馈信息区 */
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: none;
+            text-align: center;
+        }
+        .feedback.success { background: rgba(46, 204, 113, 0.2); color: #2ecc71; display: block;}
+        .feedback.error { background: rgba(231, 76, 60, 0.2); color: #e74c3c; display: block;}
+
+        /* 底部控制按钮 */
+        .controls {
+            margin-top: 25px;
+            text-align: center;
+        }
+
+        .next-btn, .restart-btn {
+            background: #4a90e2;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: none; /* 初始隐藏 */
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.4);
+        }
+
+        .next-btn:hover, .restart-btn:hover {
+            background: #357abd;
+        }
+
+        /* 结束页面 */
+        .result-screen {
+            display: none;
+            text-align: center;
+        }
+        .result-screen h2 {
+            font-size: 32px;
+            color: #f1c40f;
+        }
+        .result-screen p {
+            font-size: 20px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div class="header">
+        <span id="progress">第 1 / 10 题</span>
+        <span id="score-display">得分: 0</span>
+    </div>
+
+    <!-- 答题区域 -->
+    <div id="quiz-area">
+        <h2>🚀 航天科技馆研学挑战</h2>
+        <div class="question-text" id="question-text">正在加载题目...</div>
+        <div class="options-container" id="options-container">
+            <!-- 选项通过JS动态生成 -->
+        </div>
+        <div class="feedback" id="feedback"></div>
+        <div class="controls">
+            <button class="next-btn" id="next-btn">下一题 ➔</button>
+        </div>
+    </div>
+
+    <!-- 结果区域 -->
+    <div class="result-screen" id="result-screen">
+        <h2>🎉 挑战完成！</h2>
+        <p id="final-score-text"></p>
+        <button class="restart-btn" id="restart-btn" style="display: inline-block;">再测一次</button>
+    </div>
+</div>
+
+<script>
+    // 10道航天知识题库
+    const quizData = [
+        {
+            question: "中国第一位进入太空的航天员是谁？",
+            options: ["杨利伟", "聂海胜", "翟志刚", "刘洋"],
+            correct: 0,
+            explanation: "2003年10月15日，杨利伟乘神舟五号飞船首次进入太空。"
+        },
+        {
+            question: "月球绕地球公转的周期大约是多久？",
+            options: ["7天", "15天", "27.3天", "30天"],
+            correct: 2,
+            explanation: "月球绕地球公转的恒星月周期约为27.3天。"
+        },
+        {
+            question: "太阳系中距离太阳最近的行星是？",
+            options: ["金星", "火星", "水星", "地球"],
+            correct: 2,
+            explanation: "水星是太阳系八大行星中距离太阳最近的一颗。"
+        },
+        {
+            question: "国际空间站的英文缩写是？",
+            options: ["ISS", "CSS", "NASA", "ESA"],
+            correct: 0,
+            explanation: "国际空间站的全称是 International Space Station，简写为 ISS。"
+        },
+        {
+            question: "中国空间站的名字叫什么？",
+            options: ["天和", "天宫", "天舟", "神舟"],
+            correct: 1,
+            explanation: "中国空间站被命名为“天宫”，核心舱名为“天和”。"
+        },
+        {
+            question: "航天器要摆脱地球引力，必须达到的第一宇宙速度是多少？",
+            options: ["3.5 km/s", "7.9 km/s", "11.2 km/s", "16.7 km/s"],
+            correct: 1,
+            explanation: "第一宇宙速度（环绕速度）约为7.9千米/秒。"
+        },
+        {
+            question: "火星因为表面含有大量氧化铁而呈现什么颜色？",
+            options: ["蓝色", "黄色", "红色", "灰色"],
+            correct: 2,
+            explanation: "火星表面的土壤富含氧化铁，因此呈现出红色，被称为“红色星球”。"
+        },
+        {
+            question: "世界上第一个进入太空的人类是谁？",
+            options: ["阿姆斯特朗", "加加林", "格伦", "杨利伟"],
+            correct: 1,
+            explanation: "1961年4月12日，苏联宇航员尤里·加加林乘坐东方1号飞船进入太空。"
+        },
+        {
+            question: "“神舟”系列飞船的发射地点主要在哪里？",
+            options: ["西昌卫星发射中心", "酒泉卫星发射中心", "太原卫星发射中心", "文昌航天发射场"],
+            correct: 1,
+            explanation: "神舟系列载人飞船主要在甘肃酒泉卫星发射中心发射。"
+        },
+        {
+            question: "航天员在太空中长时间生活，由于失重会导致哪种现象？",
+            options: ["骨骼密度增加", "肌肉萎缩和骨钙流失", "身高变矮", "血液总量增加"],
+            correct: 1,
+            explanation: "微重力环境下，人体不需要对抗重力，会导致肌肉萎缩和骨骼中的钙质流失。"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let canAnswer = true;
+
+    // DOM 元素获取
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const nextBtn = document.getElementById('next-btn');
+    const progressText = document.getElementById('progress');
+    const scoreDisplay = document.getElementById('score-display');
+    const feedback = document.getElementById('feedback');
+    const quizArea = document.getElementById('quiz-area');
+    const resultScreen = document.getElementById('result-screen');
+    const finalScoreText = document.getElementById('final-score-text');
+    const restartBtn = document.getElementById('restart-btn');
+
+    // 加载题目
+    function loadQuestion() {
+        canAnswer = true;
+        const currentData = quizData[currentQuestionIndex];
+        
+        // 更新进度和得分
+        progressText.textContent = `第 ${currentQuestionIndex + 1} / ${quizData.length} 题`;
+        scoreDisplay.textContent = `得分: ${score}`;
+        
+        // 渲染题目
+        questionText.textContent = currentData.question;
+        optionsContainer.innerHTML = '';
+        feedback.className = 'feedback';
+        feedback.style.display = 'none';
+        nextBtn.style.display = 'none';
+
+        // 渲染选项
+        currentData.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.classList.add('option-btn');
+            button.textContent = `${String.fromCharCode(65 + index)}. ${option}`; // A, B, C, D
+            button.onclick = () => selectOption(index, button);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    // 选择答案
+    function selectOption(selectedIndex, btnElement) {
+        if (!canAnswer) return;
+        canAnswer = false;
+
+        const currentData = quizData[currentQuestionIndex];
+        const allButtons = optionsContainer.querySelectorAll('.option-btn');
+
+        if (selectedIndex === currentData.correct) {
+            // 答对
+            btnElement.classList.add('correct');
+            score += 10;
+            scoreDisplay.textContent = `得分: ${score}`;
+            feedback.textContent = `✅ 回答正确！ ${currentData.explanation}`;
+            feedback.className = 'feedback success';
+        } else {
+            // 答错
+            btnElement.classList.add('wrong');
+            allButtons[currentData.correct].classList.add('correct'); // 显示正确答案
+            feedback.textContent = `❌ 回答错误。正确答案是 ${String.fromCharCode(65 + currentData.correct)}。 ${currentData.explanation}`;
+            feedback.className = 'feedback error';
+        }
+
+        // 禁用所有按钮
+        allButtons.forEach(btn => btn.disabled = true);
+
+        // 显示下一题按钮（如果是最后一题，显示查看结果）
+        nextBtn.style.display = 'inline-block';
+        if (currentQuestionIndex === quizData.length - 1) {
+            nextBtn.textContent = '查看最终成绩 🏁';
+        } else {
+            nextBtn.textContent = '下一题 ➔';
+        }
+    }
+
+    // 下一题
+    nextBtn.addEventListener('click', () => {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    });
+
+    // 显示结果
+    function showResult() {
+        quizArea.style.display = 'none';
+        resultScreen.style.display = 'block';
+        
+        let message = "";
+        if (score === 100) message = "满分！你是当之无愧的航天达人！🌟";
+        else if (score >= 80) message = "非常优秀！你对航天知识了解很多！🚀";
+        else if (score >= 60) message = "表现不错，继续探索宇宙的奥秘吧！🪐";
+        else message = "航天知识还有待提高，再试一次吧！👨‍🚀";
+
+        finalScoreText.innerHTML = `你的得分是：<strong style="color:#2ecc71; font-size:28px;">${score}</strong> / 100 分<br><br>${message}`;
+    }
+
+    // 重新开始
+    restartBtn.addEventListener('click', () => {
+        currentQuestionIndex = 0;
+        score = 0;
+        quizArea.style.display = 'block';
+        resultScreen.style.display = 'none';
+        loadQuestion();
+    });
+
+    // 初始化
+    loadQuestion();
+</script>
+
+</body>
+</html>
